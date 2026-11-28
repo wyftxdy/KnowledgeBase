@@ -36,16 +36,37 @@ $$('[data-prefix]').forEach(button => button.onclick = () => prefix(button.datas
 function wrap(before, after) {
   const start = ui.body.selectionStart;
   const end = ui.body.selectionEnd;
+  const lineStart = ui.body.value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+  const nextLineBreak = ui.body.value.indexOf('\n', end);
+  const lineEnd = nextLineBreak === -1 ? ui.body.value.length : nextLineBreak;
+  const block = ui.body.value.slice(lineStart, lineEnd);
   const selected = ui.body.value.slice(start, end) || '文本';
-  const selectedHasMarkers = selected.length >= before.length + after.length && selected.startsWith(before) && selected.endsWith(after);
-  const hasBefore = start >= before.length && ui.body.value.slice(start - before.length, start) === before;
-  const hasAfter = ui.body.value.slice(end, end + after.length) === after;
-  if (selectedHasMarkers) {
-    ui.body.setRangeText(selected.slice(before.length, -after.length), start, end, 'select');
-  } else if (hasBefore && hasAfter) {
-    ui.body.setRangeText(selected, start - before.length, end + after.length, 'select');
+  const isMultiLine = block.includes('\n');
+  if (isMultiLine) {
+    const lines = block.split('\n');
+    const contentLines = lines.filter(line => line.trim());
+    const shouldRemove = contentLines.length > 0 && contentLines.every(line => line.trim().startsWith(before) && line.trim().endsWith(after));
+    const transformed = lines.map(line => {
+      if (!line.trim()) return line;
+      const leftPadding = line.match(/^\s*/)[0];
+      const content = line.slice(leftPadding.length);
+      if (shouldRemove && content.startsWith(before) && content.endsWith(after)) {
+        return `${leftPadding}${content.slice(before.length, -after.length)}`;
+      }
+      return `${leftPadding}${before}${content}${after}`;
+    }).join('\n');
+    ui.body.setRangeText(transformed, lineStart, lineEnd, 'select');
   } else {
-    ui.body.setRangeText(`${before}${selected}${after}`, start, end, 'select');
+    const selectedHasMarkers = selected.length >= before.length + after.length && selected.startsWith(before) && selected.endsWith(after);
+    const hasBefore = start >= before.length && ui.body.value.slice(start - before.length, start) === before;
+    const hasAfter = ui.body.value.slice(end, end + after.length) === after;
+    if (selectedHasMarkers) {
+      ui.body.setRangeText(selected.slice(before.length, -after.length), start, end, 'select');
+    } else if (hasBefore && hasAfter) {
+      ui.body.setRangeText(selected, start - before.length, end + after.length, 'select');
+    } else {
+      ui.body.setRangeText(`${before}${selected}${after}`, start, end, 'select');
+    }
   }
   ui.body.focus();
   scheduleSave();
