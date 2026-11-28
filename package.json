@@ -1,0 +1,10 @@
+{
+  "name": "shiguang-notebook",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first notebook MVP",
+  "scripts": {
+    "test": "node --test tests/app.test.mjs"
+  },
+  "type": "module"
+}

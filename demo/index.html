@@ -3,124 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>拾光 · 本地笔记本 Demo</title>
-  <style>
-    :root { --ink:#202a35; --muted:#7c8794; --line:#e8e5df; --paper:#fbfaf7; --cream:#f3f0e9; --blue:#244b6e; --blue-2:#dce9f2; --accent:#e4a45f; --white:#fff; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:#e7e5e0; color:var(--ink); font:15px/1.55 Inter, "Microsoft YaHei", sans-serif; }
-    button, input { font:inherit; }
-    button { border:0; cursor:pointer; }
-    .app { display:grid; grid-template-columns:244px 336px minmax(500px, 1fr); height:100vh; max-height:900px; min-height:650px; overflow:hidden; background:var(--paper); }
-    .sidebar { background:#20364b; color:#dbe7f0; padding:24px 16px; display:flex; flex-direction:column; }
-    .brand { display:flex; align-items:center; gap:11px; padding:0 8px 26px; }
-    .brand-mark { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:#20364b; background:#f0b06c; font-weight:800; }
-    .brand strong { color:#fff; font-size:17px; letter-spacing:.04em; }
-    .brand small { display:block; color:#9eb2c3; font-size:11px; }
-    .workspace { margin:0 7px 20px; padding:11px 12px; border:1px solid rgba(255,255,255,.14); border-radius:12px; display:flex; align-items:center; justify-content:space-between; color:#fff; background:rgba(255,255,255,.06); }
-    .workspace span { font-size:12px; color:#9eb2c3; display:block; }
-    .nav-label { color:#8099ad; font-size:11px; letter-spacing:.13em; padding:15px 10px 7px; }
-    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 11px; border-radius:9px; color:#c8d7e3; margin:2px 0; }
-    .nav-item:hover, .nav-item.active { color:#fff; background:#31536e; }
-    .nav-item .count { margin-left:auto; color:#8fa9bc; font-size:12px; }
-    .sidebar-footer { margin-top:auto; border-top:1px solid rgba(255,255,255,.1); padding:17px 10px 0; color:#91a8b9; font-size:12px; }
-    .notes-panel { background:#f4f2ed; border-right:1px solid var(--line); padding:25px 20px; overflow:auto; }
-    .panel-head { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:19px; }
-    .eyebrow { color:#a27b51; letter-spacing:.11em; font-size:11px; font-weight:700; }
-    h1,h2,h3,p { margin:0; }
-    .panel-head h1 { font-family:Georgia,serif; font-size:27px; letter-spacing:-.02em; margin-top:3px; }
-    .new-btn { width:35px; height:35px; border-radius:10px; background:var(--blue); color:white; font-size:22px; line-height:1; }
-    .search { display:flex; align-items:center; gap:9px; padding:10px 12px; background:#fff; border:1px solid #e5e1d9; border-radius:10px; color:#929ba4; margin-bottom:16px; }
-    .search input { border:0; outline:0; width:100%; background:transparent; color:var(--ink); }
-    .filter-row { display:flex; gap:7px; margin-bottom:14px; }
-    .chip { padding:5px 10px; border-radius:99px; border:1px solid #e1ddd5; color:#7c8792; background:transparent; font-size:12px; }
-    .chip.active { color:var(--blue); background:var(--blue-2); border-color:#c7d9e6; }
-    .note-card { padding:14px 13px; border:1px solid transparent; border-radius:12px; margin:5px 0; cursor:pointer; }
-    .note-card:hover { background:#edeae4; }
-    .note-card.selected { background:#fff; border-color:#e2ddd4; box-shadow:0 3px 12px rgba(48,42,32,.05); }
-    .note-card h3 { font-size:14px; font-weight:700; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .note-card p { color:#7d858d; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .note-meta { display:flex; align-items:center; gap:7px; color:#9ca1a5; font-size:11px; margin-top:8px; }
-    .dot { width:5px; height:5px; border-radius:50%; background:#d4a16a; }
-    .editor { background:var(--paper); padding:31px clamp(34px, 6vw, 90px); overflow:auto; }
-    .editor-top { display:flex; align-items:center; justify-content:space-between; color:#9aa0a5; font-size:12px; margin-bottom:39px; }
-    .crumb { display:flex; gap:8px; align-items:center; }
-    .save-state { display:flex; align-items:center; gap:7px; }
-    .save-state i { width:7px; height:7px; border-radius:50%; background:#8cb58b; }
-    .note-title { width:100%; border:0; outline:0; background:transparent; color:#202a35; font:700 clamp(29px, 3.2vw, 43px)/1.1 Georgia,serif; letter-spacing:-.025em; margin-bottom:13px; }
-    .note-subtitle { color:#8b9299; font-size:14px; margin-bottom:26px; }
-    .tag-row { display:flex; gap:8px; margin-bottom:35px; }
-    .tag { padding:5px 10px; border-radius:6px; color:#8d633c; background:#faeddf; font-size:12px; }
-    .editor-body { max-width:740px; font-size:16px; color:#46515d; }
-    .editor-body p { margin:0 0 20px; }
-    .editor-body h2 { font:700 22px Georgia,serif; color:#273746; margin:32px 0 13px; }
-    .editor-body ul { margin:8px 0 25px; padding-left:23px; }
-    .editor-body li { margin:9px 0; }
-    .callout { padding:16px 18px; border-left:3px solid var(--accent); background:#f8f2e8; color:#6e6255; border-radius:0 8px 8px 0; margin:26px 0; }
-    .toolbar { position:sticky; bottom:0; display:flex; gap:10px; margin-top:45px; padding:12px 0 2px; background:linear-gradient(transparent,var(--paper) 35%); color:#9a9e9f; }
-    .tool { padding:6px 9px; border-radius:6px; background:transparent; color:#7f898f; }
-    .tool:hover { background:#ece8e0; color:var(--blue); }
-    @media (max-width: 980px) { .app { grid-template-columns:210px 290px minmax(420px,1fr); } .editor { padding-left:36px; padding-right:36px; } }
-    @media (max-width: 760px) { .app { grid-template-columns:64px 1fr; } .sidebar { padding:18px 10px; } .brand div:last-child,.workspace,.nav-label,.nav-item span,.sidebar-footer { display:none; } .nav-item { justify-content:center; } .editor { display:none; } }
-  </style>
+  <meta name="theme-color" content="#20364b" />
+  <title>拾光 · 本地笔记本</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <main class="app">
+  <div class="app-shell">
     <aside class="sidebar">
       <div class="brand"><div class="brand-mark">拾</div><div><strong>拾光</strong><small>本地笔记本</small></div></div>
-      <div class="workspace"><div><span>当前笔记库</span>我的工作台</div><b>⌄</b></div>
-      <nav>
-        <div class="nav-label">导航</div>
-        <div class="nav-item active" data-filter="all">◈ <span>全部笔记</span><em class="count">24</em></div>
-        <div class="nav-item" data-filter="favorite">☆ <span>我的收藏</span><em class="count">6</em></div>
-        <div class="nav-item" data-filter="recent">◷ <span>最近使用</span></div>
+      <button class="workspace-switcher" id="workspaceButton"><span><small>当前笔记库</small><b id="workspaceName">我的工作台</b></span><span>⌄</span></button>
+      <nav class="primary-nav" aria-label="主导航">
+        <button class="nav-item active" data-view="all">◈ <span>全部笔记</span><em id="allCount">0</em></button>
+        <button class="nav-item" data-view="favorite">☆ <span>我的收藏</span><em id="favoriteCount">0</em></button>
+        <button class="nav-item" data-view="recent">◷ <span>最近使用</span></button>
         <div class="nav-label">组织</div>
-        <div class="nav-item" data-notebook="工作项目">▣ <span>工作项目</span><em class="count">8</em></div>
-        <div class="nav-item" data-notebook="阅读摘录">▣ <span>阅读摘录</span><em class="count">11</em></div>
-        <div class="nav-item" data-notebook="生活记录">▣ <span>生活记录</span><em class="count">5</em></div>
-        <div class="nav-item">＋ <span>新建笔记本</span></div>
+        <div id="notebookTree"></div>
+        <button class="nav-item nav-action" id="newNotebook">＋ <span>新建笔记本</span></button>
+        <div class="nav-label">其他</div>
+        <button class="nav-item" data-view="trash">♲ <span>回收站</span><em id="trashCount">0</em></button>
       </nav>
-      <div class="sidebar-footer">本地模式 · 数据保存在此设备</div>
+      <div class="sidebar-footer"><span class="status-dot"></span>本地模式 · 数据保存在此设备<button id="openData" class="link-button">打开数据目录</button></div>
     </aside>
 
     <section class="notes-panel">
-      <div class="panel-head"><div><div class="eyebrow">ALL NOTES</div><h1>全部笔记</h1></div><button class="new-btn" id="newNote" title="新建笔记">+</button></div>
-      <label class="search">⌕ <input id="search" placeholder="搜索笔记" /></label>
-      <div class="filter-row"><button class="chip active" data-sort="updated">最近更新</button><button class="chip" data-sort="created">最近创建</button></div>
-      <div id="noteList"></div>
+      <header class="panel-head"><div><div class="eyebrow" id="viewEyebrow">ALL NOTES</div><h1 id="viewTitle">全部笔记</h1></div><button class="new-btn" id="newNote" title="新建笔记">+</button></header>
+      <label class="search-box"><span>⌕</span><input id="searchInput" placeholder="搜索标题、正文或标签" autocomplete="off" /><kbd>⌘ K</kbd></label>
+      <div class="filter-row"><button class="chip active" data-sort="updated">最近更新</button><button class="chip" data-sort="created">最近创建</button><button class="chip" data-sort="opened">最近打开</button></div>
+      <div class="filter-selects"><select id="tagFilter"><option value="all">所有标签</option></select><button id="favoriteFilter" class="filter-toggle">☆ 仅收藏</button></div>
+      <div id="noteList" class="note-list" aria-live="polite"></div>
+      <div id="emptyList" class="empty-state" hidden><div>⌁</div><p>这里还没有笔记</p><small>点击右上角 + 开始记录</small></div>
     </section>
 
-    <article class="editor" id="editor">
-      <div class="editor-top"><div class="crumb">全部笔记 <span>›</span> 工作项目</div><div class="save-state"><i></i> 已自动保存</div></div>
-      <input class="note-title" id="title" value="Q4 产品规划与用户访谈" aria-label="笔记标题" />
-      <div class="note-subtitle">最后编辑于今天 10:42 · 约 6 分钟阅读</div>
-      <div class="tag-row"><span class="tag">产品规划</span><span class="tag">用户研究</span><span class="tag">Q4</span></div>
-      <div class="editor-body" contenteditable="true" spellcheck="false">
-        <p>这一季度的重点是让本地笔记本从“能记录”走向“愿意长期使用”。我们需要先验证核心笔记流程，再逐步扩展到本地知识库。</p>
-        <div class="callout">本次 Demo 关注三个问题：记录是否顺手，整理是否清晰，找回内容是否足够快。</div>
-        <h2>用户反馈摘要</h2>
-        <ul><li>新建笔记入口需要始终可见，打开应用后可以立即开始记录。</li><li>用户希望笔记本和标签同时存在，但不想面对复杂的层级设置。</li><li>搜索结果最好直接显示命中的正文片段。</li></ul>
-        <h2>下一步</h2>
-        <p>先完成本地工作区、编辑器、搜索和备份，再邀请 3–5 位用户试用。根据真实使用记录调整信息架构。</p>
-      </div>
-      <div class="toolbar"><button class="tool">B</button><button class="tool"><i>I</i></button><button class="tool">H2</button><button class="tool">☷</button><button class="tool">☑</button><button class="tool">⌁</button><button class="tool">⊙</button></div>
-    </article>
-  </main>
-  <script>
-    const notes = [
-      {title:'Q4 产品规划与用户访谈', text:'这一季度的重点是让本地笔记本从“能记录”走向“愿意长期使用”。', book:'工作项目', date:'今天 10:42', favorite:true},
-      {title:'本地笔记本 MVP 功能清单', text:'记录、整理、查找、备份是第一版需要做完整的四个环节。', book:'工作项目', date:'昨天 16:20', favorite:true},
-      {title:'设计系统：拾光的颜色与字体', text:'深海蓝作为导航基色，暖橙色用于提示和行动按钮。', book:'工作项目', date:'11 月 26 日', favorite:false},
-      {title:'读《纳瓦尔宝典》的摘录', text:'财富是一种在睡觉时也能为你工作的资产。', book:'阅读摘录', date:'11 月 25 日', favorite:true},
-      {title:'周末骑行路线', text:'从江边出发，经过老厂房和植物园。', book:'生活记录', date:'11 月 23 日', favorite:false}
-    ];
-    const list = document.querySelector('#noteList');
-    const search = document.querySelector('#search');
-    const render = () => { const q = search.value.toLowerCase(); list.innerHTML = notes.filter(n => (n.title+n.text+n.book).toLowerCase().includes(q)).map((n,i) => `<div class="note-card ${i===0?'selected':''}" data-index="${i}"><h3>${n.title}</h3><p>${n.text}</p><div class="note-meta"><span class="dot"></span>${n.book}<span>·</span>${n.date}${n.favorite?' <span style="margin-left:auto;color:#d49b5e">★</span>':''}</div></div>`).join('');
-      document.querySelectorAll('.note-card').forEach(card => card.onclick = () => { document.querySelectorAll('.note-card').forEach(c=>c.classList.remove('selected')); card.classList.add('selected'); document.querySelector('#title').value = notes[card.dataset.index].title; }); };
-    search.oninput = render;
-    document.querySelector('#newNote').onclick = () => { document.querySelector('#title').value = '未命名笔记'; document.querySelector('.note-subtitle').textContent = '刚刚创建 · 自动保存中'; document.querySelector('.editor-body').innerHTML = '<p>从这里开始记录……</p>'; };
-    document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); });
-    render();
-  </script>
+    <main class="editor" id="editorPane">
+      <div class="editor-top"><div class="crumb"><span id="crumbView">全部笔记</span><span>›</span><span id="crumbNotebook">收件箱</span></div><div class="save-state" id="saveState"><i></i><span>已保存</span></div></div>
+      <div class="editor-actions"><button id="toggleFavorite" title="收藏">☆</button><button id="renameNote" title="重命名">重命名</button><button id="moveNote" title="移动到笔记本">移动</button><button id="exportNote" title="导出 Markdown">导出</button><button id="restoreNote" title="恢复笔记" hidden>恢复</button><button id="deleteNote" title="移入回收站">移入回收站</button></div>
+      <input class="note-title" id="noteTitle" placeholder="未命名笔记" aria-label="笔记标题" />
+      <div class="note-subtitle" id="noteSubtitle">选择一篇笔记开始编辑</div>
+      <div class="tag-row" id="tagRow"></div>
+      <div class="mode-tabs"><button class="mode-tab active" data-mode="edit">编辑</button><button class="mode-tab" data-mode="preview">预览</button></div>
+      <textarea class="markdown-editor" id="markdownEditor" spellcheck="false" placeholder="从这里开始记录……"></textarea>
+      <article class="markdown-preview" id="markdownPreview" hidden></article>
+      <div class="toolbar" aria-label="Markdown 工具栏"><button class="tool" data-wrap="**">B</button><button class="tool italic" data-wrap="*">I</button><button class="tool" data-prefix="# ">H1</button><button class="tool" data-prefix="- ">列表</button><button class="tool" data-prefix="- [ ] ">待办</button><button class="tool" data-wrap="`">代码</button><button class="tool" data-link="true">链接</button><label class="tool file-tool">图片<input id="imageInput" type="file" accept="image/*" multiple hidden /></label></div>
+      <section class="attachments" id="attachmentsPanel" hidden><div class="section-title">附件 <span id="attachmentCount"></span></div><div id="attachmentList"></div></section>
+    </main>
+  </div>
+
+  <dialog id="workspaceDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" value="cancel">×</button><div class="eyebrow">WORKSPACE</div><h2>笔记库</h2><p class="dialog-copy">数据使用浏览器本地存储，可导出备份到其他设备。</p><label>笔记库名称<input id="workspaceNameInput" /></label><label>工作区路径<input id="workspacePathInput" placeholder="例如 D:\\Notes" /></label><div class="dialog-actions"><button value="cancel" class="secondary">取消</button><button id="saveWorkspace" value="default" class="primary">保存工作区</button></div><hr /><button id="importBackup" type="button" class="secondary full">从备份恢复</button><button id="exportBackup" type="button" class="secondary full">导出整库备份</button><button id="importMarkdown" type="button" class="secondary full">导入 Markdown / TXT</button><input id="backupInput" type="file" accept=".zip" hidden /></form></dialog>
+  <dialog id="notebookDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" value="cancel">×</button><div class="eyebrow">NOTEBOOK</div><h2 id="notebookDialogTitle">新建笔记本</h2><label>名称<input id="notebookNameInput" required /></label><label>上级笔记本<select id="notebookParentInput"></select></label><div class="dialog-actions"><button value="cancel" class="secondary">取消</button><button id="saveNotebook" value="default" class="primary">保存</button></div></form></dialog>
+  <dialog id="moveDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" value="cancel">×</button><div class="eyebrow">MOVE NOTE</div><h2>移动笔记</h2><label>目标笔记本<select id="moveNotebookInput"></select></label><div class="dialog-actions"><button value="cancel" class="secondary">取消</button><button id="confirmMove" value="default" class="primary">移动</button></div></form></dialog>
+  <input id="markdownImportInput" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden />
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
+
+
