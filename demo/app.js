@@ -51,7 +51,11 @@ function renderNavigation() {
   $$('.nav-item[data-notebook]').forEach(item => item.classList.toggle('active', item.dataset.notebook === currentNotebookId));
   const roots = store.workspace.notebooks.filter(book => !book.parentId).sort((a, b) => a.sortOrder - b.sortOrder);
   els.notebookTree.innerHTML = roots.map(book => renderNotebook(book, 0)).join('');
-  $$('.notebook-item').forEach(item => item.addEventListener('click', () => { currentView = 'all'; currentNotebookId = item.dataset.id; activeNoteId = null; renderAll(); }));
+  $$('.notebook-item').forEach(item => {
+    item.addEventListener('click', () => { currentView = 'all'; currentNotebookId = item.dataset.id; activeNoteId = null; renderAll(); });
+    item.addEventListener('dblclick', event => { event.preventDefault(); openNotebookDialog(item.dataset.id); });
+    item.addEventListener('contextmenu', event => { event.preventDefault(); if (window.confirm('删除这个笔记本？其中的笔记会移动到收件箱。')) { deleteNotebook(store.workspace, item.dataset.id); currentNotebookId = 'all'; activeNoteId = null; persist(); showToast('笔记本已删除'); } });
+  });
 }
 function renderNotebook(book, depth) {
   const children = store.workspace.notebooks.filter(item => item.parentId === book.id).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -95,7 +99,7 @@ function renderMode() { const isPreview = editMode === 'preview'; els.body.hidde
 function selectNote(noteId) { const note = currentView === 'trash' ? store.workspace.notes.find(item => item.id === noteId && item.deletedAt) : openNote(store.workspace, noteId); if (!note) return; activeNoteId = note.id; const recoverable = getRecoverableDraft(store.workspace, note.id); renderAll(); if (recoverable && window.confirm('发现一份更新的草稿，是否恢复？')) { els.body.value = recoverable.content; setSaveState('saving', '草稿已恢复'); scheduleSave(); } persist(); }
 function createNewNote() { const note = createNote(store.workspace, { title: '未命名笔记', body: '', notebookId: currentNotebookId === 'all' ? store.workspace.notebooks[0]?.id : currentNotebookId }); activeNoteId = note.id; currentView = 'all'; persist(); els.title.focus(); }
 function saveEditor() { const note = activeNote(); if (!note) return; setSaveState('saving', '保存中…'); updateNote(store.workspace, note.id, { title: els.title.value, body: els.body.value }); clearDraft(store.workspace, note.id); persist(); setSaveState('', '已保存'); }
-function scheduleSave() { clearTimeout(autosaveTimer); setSaveState('saving', '自动保存中…'); autosaveTimer = setTimeout(saveEditor, 500); }
+function scheduleSave() { clearTimeout(autosaveTimer); setSaveState('saving', '自动保存中…'); autosaveTimer = setTimeout(saveEditor, 1200); }
 function scheduleDraft() { const note = activeNote(); if (!note) return; clearTimeout(draftTimer); draftTimer = setTimeout(() => { saveDraft(store.workspace, note.id, els.body.value); store.persist(); setSaveState('saving', '草稿已保存'); }, 500); }
 function handleBodyInput() { scheduleDraft(); scheduleSave(); }
 function formatDate(value) { const date = new Date(value); const today = new Date(); if (date.toDateString() === today.toDateString()) return `今天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`; return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }); }
