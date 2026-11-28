@@ -5,6 +5,12 @@
 ## 启动
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File app/run.ps1
+```
+
+也可以直接运行服务：
+
+```powershell
 python app/server.py --workspace .local-workspace
 ```
 
@@ -14,10 +20,10 @@ python app/server.py --workspace .local-workspace
 
 ## 当前阶段
 
-M0 和 M1 已落地，包含工作区初始化、SQLite 迁移、笔记本和笔记基础 CRUD、Markdown 文件原子保存、搜索索引、草稿保存、回收站、附件、导入导出和 ZIP 备份恢复基础能力。
+M0 到 M5 的核心链路已经落地。当前进入 M6 稳定性验证，包含异常写入、损坏备份、重复打开和发布入口检查。验收记录见 [本地笔记本MVP验收记录.md](../docs/本地笔记本MVP验收记录.md)。
 
 ## 测试
 
 ```powershell
-python -m unittest discover -s app/tests -p 'test_*.py' -v
+.\tests\run_all.ps1
 ```
