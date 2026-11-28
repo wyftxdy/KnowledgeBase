@@ -37,9 +37,12 @@ function wrap(before, after) {
   const start = ui.body.selectionStart;
   const end = ui.body.selectionEnd;
   const selected = ui.body.value.slice(start, end) || '文本';
+  const selectedHasMarkers = selected.length >= before.length + after.length && selected.startsWith(before) && selected.endsWith(after);
   const hasBefore = start >= before.length && ui.body.value.slice(start - before.length, start) === before;
   const hasAfter = ui.body.value.slice(end, end + after.length) === after;
-  if (hasBefore && hasAfter) {
+  if (selectedHasMarkers) {
+    ui.body.setRangeText(selected.slice(before.length, -after.length), start, end, 'select');
+  } else if (hasBefore && hasAfter) {
     ui.body.setRangeText(selected, start - before.length, end + after.length, 'select');
   } else {
     ui.body.setRangeText(`${before}${selected}${after}`, start, end, 'select');
