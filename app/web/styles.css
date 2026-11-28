@@ -19,3 +19,5 @@
 
 /* Native hidden state must win over the flexible editor layout. */
 .editor-surface > [hidden]{display:none !important}
+
+.preview img{display:block;max-width:100%;height:auto;margin:12px 0;border-radius:8px;box-shadow:0 4px 16px #20364b18}
