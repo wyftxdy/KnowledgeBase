@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.local-workspace/
+app/data/
+.tmp-verification-workspace/
