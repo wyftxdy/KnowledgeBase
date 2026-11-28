@@ -37,6 +37,14 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(len(self.workspace.list_notes(include_deleted=True)), 1)
         self.workspace.restore(note["id"])
         self.assertEqual(len(self.workspace.list_notes()), 1)
+    def test_opening_another_workspace_does_not_mix_notes(self):
+        first_note = self.workspace.create_note({"title": "第一库", "body": "A"})
+        other = Workspace(Path(self.temp.name) / "other")
+        other_note = other.create_note({"title": "第二库", "body": "B"})
+        self.assertEqual([item["id"] for item in self.workspace.list_notes()], [first_note["id"]])
+        self.assertEqual([item["id"] for item in other.list_notes()], [other_note["id"]])
+        other.db.close()
+
     def test_backup_can_be_restored_to_new_workspace(self):
         note = self.workspace.create_note({"title": "备份", "body": "内容"})
         payload = self.workspace.backup()

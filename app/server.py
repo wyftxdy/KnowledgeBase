@@ -394,6 +394,15 @@ class Handler(BaseHTTPRequestHandler):
         path, _ = self._route()
         try:
             payload = self._body()
+            if path == "/api/workspace/open":
+                target = Path(payload.get("path") or self.workspace.root).expanduser().resolve()
+                previous = self.workspace
+                replacement = Workspace(target)
+                replacement.db.execute("UPDATE workspaces SET name = ?, path = ?, last_opened_at = ?", (payload.get("name") or replacement.workspace_info()["name"], str(target), utc_now()))
+                replacement.db.commit()
+                Handler.workspace = replacement
+                previous.db.close()
+                return self._json(200, replacement.bootstrap())
             if path == "/api/workspace": self.workspace.db.execute("UPDATE workspaces SET name = ?, path = ?", (payload.get("name") or "我的工作台", payload.get("path") or str(self.workspace.root))); self.workspace.db.commit(); return self._json(200, self.workspace.workspace_info())
             if path == "/api/notes": return self._json(201, self.workspace.create_note(payload))
             if path.startswith("/api/notes/"):
