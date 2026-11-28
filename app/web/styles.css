@@ -16,3 +16,6 @@
 .attachments{width:100%;max-width:none}
 @media(max-width:1120px){.editor{padding:24px 28px}}
 @media(max-width:780px){.editor{display:none}}
+
+/* Native hidden state must win over the flexible editor layout. */
+.editor-surface > [hidden]{display:none !important}
