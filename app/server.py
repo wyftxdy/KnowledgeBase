@@ -85,6 +85,14 @@ class Workspace:
                 "INSERT INTO notebooks(id, parent_id, name, sort_order, created_at, updated_at) VALUES (?, NULL, ?, 0, ?, ?)",
                 (new_id("book"), "收件箱", timestamp, timestamp),
             )
+        notebook_count = self.db.execute("SELECT COUNT(*) FROM notebooks WHERE deleted_at IS NULL").fetchone()[0]
+        if notebook_count == 1:
+            timestamp = utc_now()
+            for sort_order, name in enumerate(("工作项目", "阅读摘录", "生活记录"), start=1):
+                self.db.execute(
+                    "INSERT INTO notebooks(id, parent_id, name, sort_order, created_at, updated_at) VALUES (?, NULL, ?, ?, ?, ?)",
+                    (new_id("book"), name, sort_order, timestamp, timestamp),
+                )
         self.db.commit()
 
     def _ensure_manifest(self) -> None:

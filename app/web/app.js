@@ -33,7 +33,20 @@ $$('[data-mode]').forEach(tab => tab.onclick = () => { state.mode = tab.dataset.
 $$('.toolbar button').forEach(button => button.addEventListener('mousedown', event => event.preventDefault()));
 $$('[data-wrap]').forEach(button => button.onclick = () => wrap(button.dataset.wrap, button.dataset.wrap));
 $$('[data-prefix]').forEach(button => button.onclick = () => prefix(button.dataset.prefix));
-function wrap(before, after) { const start = ui.body.selectionStart; const end = ui.body.selectionEnd; const value = ui.body.value.slice(start,end) || '文本'; ui.body.setRangeText(`${before}${value}${after}`,start,end,'select'); ui.body.focus(); scheduleSave(); }
+function wrap(before, after) {
+  const start = ui.body.selectionStart;
+  const end = ui.body.selectionEnd;
+  const selected = ui.body.value.slice(start, end) || '文本';
+  const hasBefore = start >= before.length && ui.body.value.slice(start - before.length, start) === before;
+  const hasAfter = ui.body.value.slice(end, end + after.length) === after;
+  if (hasBefore && hasAfter) {
+    ui.body.setRangeText(selected, start - before.length, end + after.length, 'select');
+  } else {
+    ui.body.setRangeText(`${before}${selected}${after}`, start, end, 'select');
+  }
+  ui.body.focus();
+  scheduleSave();
+}
 function prefix(value) {
   const start = ui.body.selectionStart;
   const end = ui.body.selectionEnd;
@@ -41,7 +54,12 @@ function prefix(value) {
   const nextLineBreak = ui.body.value.indexOf('\n', end);
   const lineEnd = nextLineBreak === -1 ? ui.body.value.length : nextLineBreak;
   const selectedLines = ui.body.value.slice(lineStart, lineEnd).split('\n');
-  const transformed = selectedLines.map(line => line.trim() ? `${value}${line}` : line).join('\n');
+  const contentLines = selectedLines.filter(line => line.trim());
+  const shouldRemove = contentLines.length > 0 && contentLines.every(line => line.startsWith(value));
+  const transformed = selectedLines.map(line => {
+    if (!line.trim()) return line;
+    return shouldRemove && line.startsWith(value) ? line.slice(value.length) : line.startsWith(value) ? line : `${value}${line}`;
+  }).join('\n');
   ui.body.setRangeText(transformed, lineStart, lineEnd, start === end ? 'end' : 'select');
   ui.body.focus();
   scheduleSave();
