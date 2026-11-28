@@ -23,7 +23,7 @@ function htmlToMarkdown(html) { const root = document.createElement('div'); root
 function render() { renderNavigation(); renderFilters(); renderList(); renderEditor(); }
 async function load() { const data = await api('/api/bootstrap'); state.workspace = data.workspace; state.notebooks = data.notebooks; state.notes = [...data.notes, ...(data.trash || [])]; state.tags = data.tags; ui.name.textContent = state.workspace.name; ui.workspaceInput.value = state.workspace.name; ui.pathInput.value = state.workspace.path; state.activeId = state.notes.find(item => !item.deletedAt)?.id || null; render(); }
 async function selectNote(id) { state.activeId = id; const item = state.notes.find(noteItem => noteItem.id === id); if (item && !item.deletedAt) { const opened = await api(`/api/notes/${id}/open`, { method:'POST', body:'{}' }); Object.assign(item, opened); const draft = await api(`/api/drafts/${id}`); if (draft.savedAt && new Date(draft.savedAt) > new Date(item.updatedAt) && confirm('发现一份更新的草稿，是否恢复？')) { item.body = draft.content; render(); scheduleSave(); return; } } render(); }
-async function save(patch = {}) { const item = note(); if (!item || item.deletedAt) return; setSaveState('保存中…'); const updated = await api(`/api/notes/${item.id}`, { method:'POST', body: JSON.stringify({ title: patch.title ?? ui.title.value, body: patch.body ?? htmlToMarkdown(ui.body.innerHTML), tags: patch.tags ?? item.tags, isFavorite: patch.isFavorite ?? item.isFavorite, notebookId: patch.notebookId ?? item.notebookId }) }); Object.assign(item, updated); setSaveState('已保存'); render(); }
+async function save(patch = {}) { const item = note(); if (!item || item.deletedAt) return; setSaveState('保存中…'); const updated = await api(`/api/notes/${item.id}`, { method:'POST', body: JSON.stringify({ title: patch.title ?? ui.title.value, body: patch.body ?? htmlToMarkdown(ui.body.innerHTML), tags: patch.tags ?? item.tags, isFavorite: patch.isFavorite ?? item.isFavorite, notebookId: patch.notebookId ?? item.notebookId }) }); Object.assign(item, updated); renderNavigation(); renderFilters(); renderList(); ui.subtitle.textContent = `最后编辑于 ${formatDate(item.updatedAt)} · ${Math.max(1, Math.ceil(item.body.length / 450))} 分钟阅读`; setSaveState('已保存'); }
 function scheduleSave() { clearTimeout(state.saveTimer); clearTimeout(state.draftTimer); setSaveState('自动保存中…'); state.draftTimer = setTimeout(async () => { const item = note(); if (item) await api('/api/drafts', { method:'POST', body:JSON.stringify({ noteId:item.id, content:htmlToMarkdown(ui.body.innerHTML) }) }); setSaveState('草稿已保存'); }, 450); state.saveTimer = setTimeout(() => save(), 1200); }
 async function createNote() { const item = await api('/api/notes', { method:'POST', body:JSON.stringify({ title:'未命名笔记', body:'', notebookId:state.notebookId === 'all' ? undefined : state.notebookId }) }); state.notes.unshift(item); state.activeId = item.id; state.view = 'all'; render(); ui.title.focus(); }
 async function removeNote() { const item = note(); if (!item) return; if (item.deletedAt) { await api(`/api/notes/${item.id}/permanent`, { method:'POST', body:'{}' }); state.notes = state.notes.filter(noteItem => noteItem.id !== item.id); } else { const updated = await api(`/api/notes/${item.id}/delete`, { method:'POST', body:'{}' }); Object.assign(item, updated); } state.activeId = null; render(); showToast(item.deletedAt ? '笔记已永久删除' : '笔记已移入回收站'); }
@@ -35,7 +35,28 @@ $$('.toolbar button').forEach(button => button.addEventListener('mousedown', eve
 $$('[data-wrap]').forEach(button => button.onclick = () => { document.execCommand(button.dataset.wrap === '**' ? 'bold' : 'italic'); ui.body.focus(); scheduleSave(); });
 $$('[data-prefix]').forEach(button => button.onclick = () => { const value = button.dataset.prefix; if (value === '# ') document.execCommand('formatBlock', false, 'h1'); else if (value === '> ') document.execCommand('formatBlock', false, 'blockquote'); else document.execCommand('insertUnorderedList'); ui.body.focus(); scheduleSave(); });
 $('[data-action="todo"]').onclick = () => toggleTodo();
-function toggleTodo() { const selection = window.getSelection(); const selected = selection?.toString() || '待办事项'; const lines = selected.split('\n').filter(line => line.trim()); const remove = lines.length > 0 && lines.every(line => line.trim().startsWith('☐')); const html = lines.map(line => `<p class="todo-item">${remove ? escapeHtml(line.replace(/^\s*☐\s*/, '')) : `☐ ${escapeHtml(line)}`}</p>`).join(''); document.execCommand('insertHTML', false, html); ui.body.focus(); scheduleSave(); }
+function toggleTodo() {
+  const selection = window.getSelection();
+  if (!selection || !selection.rangeCount) return;
+  const range = selection.getRangeAt(0);
+  let container = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : range.startContainer;
+  const block = container.closest?.('p, div, li, h1, h2, h3, blockquote') || ui.body;
+  if (block === ui.body && !selection.toString().trim()) return;
+  const selected = selection.toString().trim() || block.textContent.trim() || '待办事项';
+  const lines = selected.split('\n').filter(line => line.trim());
+  const remove = lines.length > 0 && lines.every(line => line.trim().startsWith('☐'));
+  const html = lines.map(line => `<p class="todo-item">${remove ? escapeHtml(line.replace(/^\s*☐\s*/, '')) : `☐ ${escapeHtml(line)}`}</p>`).join('');
+  if (!selection.toString().trim()) {
+    block.outerHTML = html;
+    const replacement = block.parentElement?.querySelector('.todo-item:last-of-type');
+    if (replacement) setCaretAfter(replacement);
+  } else {
+    document.execCommand('insertHTML', false, html);
+  }
+  ui.body.focus();
+  scheduleSave();
+}
+function setCaretAfter(element) { const range = document.createRange(); range.selectNodeContents(element); range.collapse(false); const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range); }
 $('#addLink').onclick = () => { const url = prompt('输入链接地址', 'https://'); if (url) { document.execCommand('createLink', false, url); ui.body.focus(); scheduleSave(); } };
 $('#workspaceButton').onclick = () => ui.workspaceDialog.showModal(); $('#saveWorkspace').onclick = async event => { event.preventDefault(); const data = await api('/api/workspace/open', { method:'POST', body:JSON.stringify({ name:ui.workspaceInput.value, path:ui.pathInput.value }) }); state.workspace = data.workspace; state.notebooks = data.notebooks; state.notes = [...data.notes, ...(data.trash || [])]; state.tags = data.tags; render(); ui.workspaceDialog.close(); ui.name.textContent = state.workspace.name; showToast('工作区已打开'); }; $('#openData').onclick = () => showToast(`数据目录：${state.workspace?.path || ''}`);
 $('#backup').onclick = () => { const link = document.createElement('a'); link.href = '/api/backup'; link.download = 'shiguang-backup.zip'; link.click(); showToast('备份已导出'); }; $('#restoreBackup').onclick = () => $('#backupInput').click(); $('#backupInput').onchange = async event => { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = async () => { const bytes = new Uint8Array(reader.result); let binary=''; bytes.forEach(byte => binary += String.fromCharCode(byte)); await api('/api/restore', { method:'POST', body:JSON.stringify({data:btoa(binary)}) }); await load(); ui.workspaceDialog.close(); showToast('备份已恢复'); }; reader.readAsArrayBuffer(file); };
