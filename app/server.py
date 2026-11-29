@@ -424,7 +424,11 @@ class Handler(BaseHTTPRequestHandler):
                 timestamp = utc_now(); notebook_id = new_id("book"); self.workspace.db.execute("INSERT INTO notebooks(id, parent_id, name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)", (notebook_id, payload.get("parentId") or None, safe_title(payload.get("name")), 0, timestamp, timestamp)); self.workspace.db.commit(); return self._json(201, {"id": notebook_id})
             if path.startswith("/api/notebooks/"):
                 notebook_id = path.split("/")[3]
-                if path.endswith("/delete"): self.workspace.db.execute("UPDATE notes SET notebook_id = (SELECT id FROM notebooks WHERE name='收件箱' LIMIT 1) WHERE notebook_id = ?", (notebook_id,)); self.workspace.db.execute("UPDATE notebooks SET deleted_at = ? WHERE id = ?", (utc_now(), notebook_id)); self.workspace.db.commit(); return self._json(200, {"ok": True})
+                if path.endswith("/delete"):
+                    notebook = self.workspace.db.execute("SELECT name FROM notebooks WHERE id = ? AND deleted_at IS NULL", (notebook_id,)).fetchone()
+                    if notebook is None: raise NotFound("笔记本不存在")
+                    if notebook[0] == "收件箱": raise AppError("收件箱不能删除")
+                    self.workspace.db.execute("UPDATE notes SET notebook_id = (SELECT id FROM notebooks WHERE name='收件箱' AND deleted_at IS NULL LIMIT 1) WHERE notebook_id = ?", (notebook_id,)); self.workspace.db.execute("UPDATE notebooks SET deleted_at = ? WHERE id = ?", (utc_now(), notebook_id)); self.workspace.db.commit(); return self._json(200, {"ok": True})
                 self.workspace.db.execute("UPDATE notebooks SET name = ?, parent_id = ?, updated_at = ? WHERE id = ?", (safe_title(payload.get("name")), payload.get("parentId") or None, utc_now(), notebook_id)); self.workspace.db.commit(); return self._json(200, {"ok": True})
             if path == "/api/drafts": return self._json(200, self.workspace.save_draft(payload["noteId"], payload.get("content", "")))
             if path == "/api/import": return self._json(201, self.workspace.import_text(payload.get("name", "导入笔记.md"), payload.get("content", ""), payload.get("notebookId")))

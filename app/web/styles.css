@@ -28,3 +28,5 @@
 .rich-editor blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--accent);background:#f8f2e8;color:#6e6255}
 .rich-editor pre{padding:14px;background:#263746;color:#e5edf3;border-radius:8px;overflow:auto}
 .rich-editor img{display:block;max-width:100%;height:auto;margin:12px 0;border-radius:8px}
+
+.book-row{display:flex;align-items:center;position:relative}.book-row .book{flex:1}.book-menu{width:28px;height:30px;background:transparent;color:#91a8b9;border-radius:6px;opacity:0}.book-row:hover .book-menu,.book-menu:focus{opacity:1}.book-menu:hover{background:#31536e;color:#fff}.book-row.child{padding-left:17px}.tool-select{height:30px;padding:0 5px;border:0;border-radius:5px;background:transparent;color:#63717c;font-size:12px}.tool-select:hover{background:#edf3f7;color:var(--blue)}.rich-editor table{border-collapse:collapse;width:100%;margin:12px 0}.rich-editor td{border:1px solid var(--line);padding:8px 10px;min-width:90px}.rich-editor .todo-item{margin:8px 0}
